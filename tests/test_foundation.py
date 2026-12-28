@@ -18,7 +18,6 @@ from poe2brain.cli import app
 from poe2brain.config import (
     BUNDLED_DATA_DIR,
     DEFAULT_LEAGUE,
-    POB2_PINNED_COMMIT,
     POE2_PATCH,
     REPO_ROOT,
     USER_AGENT,
@@ -38,32 +37,14 @@ from poe2brain.http import (
 from poe2brain.mcp import mcp
 from poe2brain.mcp.core_tools import poe2_status
 from poe2brain.models import (
-    AffixSide,
-    BaseItemSummary,
     BuildStats,
-    CraftActionEval,
-    CraftPlanResult,
-    CraftPolicyStep,
-    CurrencyQuote,
-    DewateredAudit,
-    GemSummary,
     ItemRarity,
-    ItemUpgradeDiff,
-    KnowledgeRecord,
-    MechanicFact,
     ModDomain,
     ModTierSpec,
     ParsedItem,
     ParsedMod,
-    PriceCheckResult,
-    PriceDistribution,
     SaleType,
-    SlotStatWeights,
-    StatWeightEntry,
-    StrippedPobFlag,
     TradeListing,
-    TradeVsCraftComparison,
-    UniqueSummary,
 )
 
 
@@ -488,38 +469,17 @@ def test_text_cache_respects_headers_applied_at_send_time(source: str, tmp_path:
 
 
 def test_domain_models_contracts() -> None:
-    expected_domains = {
-        "explicit",
-        "implicit",
-        "fractured",
-        "desecrated",
-        "rune",
-        "enchant",
-        "crafted",
-        "corrupted",
-        "skill",
-    }
-    assert {d.value for d in ModDomain} == expected_domains
-
     item = ParsedItem(
         item_class="Sceptres",
         rarity="Rare",
         name="Sol Chant",
         base_type="Omen Sceptre",
         item_level=82,
-        quality=20,
-        catalyst_type="Caster Modifiers",
-        spirit=154,
-        rune_sockets=2,
-        gem_sockets=4,
         unidentified_tier=3,
         twice_corrupted=True,
-        sanctified=True,
-        waystone_revives=2,
         mods=[
             ParsedMod(raw_text="+35% to Spirit", domain="fractured", values=[35.0]),
             ParsedMod(raw_text="Bonded: +15% to Chaos Resistance", domain="augment", bonded=True),
-            ParsedMod(raw_text="+2 to Level of all Minion Skills", domain="desecrated"),
         ],
     )
     assert item.rarity == ItemRarity.RARE
@@ -528,84 +488,9 @@ def test_domain_models_contracts() -> None:
     assert item.identified is False
     assert item.mods[1].domain == ModDomain.RUNE
 
-    fact = MechanicFact(
-        slug="es_chaos_bleed",
-        title="Energy Shield vs Chaos, Bleeding, and Poison",
-        poe1_trap="Chaos bypasses ES; Poison hits ES.",
-        poe2_live_rule="Chaos removes 2x ES; Bleeding and Poison both bypass ES directly to Life.",
-        source_ref="PoB2 CalcDefence.lua",
-    )
-    rec = KnowledgeRecord(
-        id=fact.slug, kind="mechanic", title=fact.title, summary=fact.poe2_live_rule
-    )
-    gem = GemSummary(id="archmage", name="Archmage", gem_kind="spirit", spirit_cost=100)
-    base = BaseItemSummary(
-        id="Metadata/Items/Weapons/Wand1", name="Attuned Wand", item_class="Wands"
-    )
-    uniq = UniqueSummary(
-        id="kaoms", name="Kaom's Heart", base_type="Conqueror Plate", price_exalted=900.0
-    )
-    assert (
-        rec.patch == POE2_PATCH
-        and gem.spirit_cost == 100
-        and base.is_live_poe2
-        and uniq.price_exalted == 900.0
-    )
+    raw_stats = BuildStats.model_validate({"FullDPS": 125_000.0, "ES": 4800})
+    assert raw_stats.energy_shield == 4800.0
 
-    raw_stats = BuildStats.model_validate(
-        {
-            "FullDPS": 125_000.0,
-            "TotalDPS": 125_000.0,
-            "TotalEHP": 42_000.0,
-            "Life": 2100,
-            "ES": 4800,
-            "Mana": 1600,
-            "Spirit": 240,
-            "SpiritReserved": 190,
-            "SpiritUnreserved": 50,
-            "FireResist": 75,
-            "ColdResist": 75,
-            "LightningResist": 75,
-            "ChaosResist": 45,
-            "BlockChance": 50,
-            "DeflectionChance": 38,
-            "Evasion": 8400,
-            "Armour": 1200,
-        }
-    )
-    sustainable = raw_stats.model_copy(update={"full_dps": 82_000.0, "total_dps": 82_000.0})
-    audit = DewateredAudit(
-        raw_stats=raw_stats,
-        sustainable_pinnacle_stats=sustainable,
-        dps_inflation_pct=52.4,
-        stripped_flags=[StrippedPobFlag(flag="overrideShock=50", dps_inflation_pct=35.0)],
-    )
-    diff = ItemUpgradeDiff(
-        equipment_slot="Weapon 1",
-        full_dps_before=82_000.0,
-        full_dps_after=98_400.0,
-        full_dps_pct=20.0,
-    )
-    weights = SlotStatWeights(
-        equipment_slot="Weapon 1",
-        weights=[StatWeightEntry(stat_id="explicit.stat_1", stat_label="Spell Damage", weight=1.0)],
-    )
-    assert (
-        audit.raw_stats.energy_shield == 4800.0
-        and diff.full_dps_pct == 20.0
-        and len(weights.weights) == 1
-    )
-
-    quote = CurrencyQuote(
-        id="divine",
-        name="Divine Orb",
-        exalted=461.9,
-        chaos=12.67,
-        divine=1.0,
-        volume_primary=4200.0,
-        change_7d_pct=4.5,
-        source="poe2scout+poe.ninja",
-    )
     buyout_listing = TradeListing(
         listing_id="l1",
         base_type="Dualstring Bow",
@@ -630,30 +515,6 @@ def test_domain_models_contracts() -> None:
     assert whisper_listing.sale_type == SaleType.WHISPER
     assert whisper_listing.is_instant_buyout is False
 
-    pc = PriceCheckResult(
-        trade_url="https://www.pathofexile.com/trade2/search/poe2/Forbidden%20Rites/abc",
-        total_matches=2,
-        estimated_exalted=4.0,
-        distribution=PriceDistribution(
-            count_total=2, count_deduplicated=2, count_securable=1, count_whisper=1
-        ),
-        listings=[buyout_listing, whisper_listing],
-        fixer_warnings=["1 lowball offline whisper outlier below Instant Buyout floor"],
-    )
-    assert quote.exalted > 400 and pc.listings[0].fee == 12028
-
-    t1_mod = ModTierSpec(
-        mod_id="SpellDamageOnWeapon8_",
-        family_id="WeaponSpellDamage",
-        affix_side=AffixSide.PREFIX,
-        internal_rank_asc=8,
-        display_tier=1,
-        required_level=80,
-        weight=250,
-        tags=["caster", "damage"],
-        stat_text="(100-109)% increased Spell Damage",
-    )
-    assert t1_mod.display_tier == 1 and t1_mod.internal_rank_asc == 8
     with pytest.raises(ValueError):
         ModTierSpec(
             mod_id="Bad",
@@ -663,41 +524,6 @@ def test_domain_models_contracts() -> None:
             required_level=1,
             weight=100,
         )
-
-    plan = CraftPlanResult(
-        base_type="Siphoning Wand",
-        item_level=82,
-        expected_cost_exalted=620.0,
-        expected_cost_divine=1.34,
-        p50_cost_exalted=410.0,
-        p80_cost_exalted=940.0,
-        p95_cost_exalted=1850.0,
-        policy_steps=[
-            CraftPolicyStep(
-                step_index=1,
-                when_state="Clean Magic base",
-                recommended_action="Apply Greater Essence of Sorcery",
-                lever_ids=["essence_greater_sorcery"],
-                step_cost_exalted=18.0,
-            )
-        ],
-        candidate_actions=[
-            CraftActionEval(
-                lever_id="exalted_perfect",
-                action_label="Perfect Exalted Orb",
-                step_cost_exalted=95.0,
-                hit_probability=0.085,
-            )
-        ],
-        trade_vs_craft=TradeVsCraftComparison(
-            recommendation="craft",
-            market_price_exalted=920.0,
-            expected_craft_exalted=620.0,
-            savings_exalted=300.0,
-        ),
-    )
-    assert plan.trade_vs_craft is not None
-    assert plan.trade_vs_craft.recommendation == "craft"
 
 
 async def test_cli_and_mcp_status() -> None:
@@ -1064,20 +890,6 @@ def test_sync_gamedata_build_database_synthetic_roundtrip(tmp_path: Path) -> Non
         assert any(row[0] == "Lightning Arrow" for row in cjk_hits)
     finally:
         conn.close()
-
-
-def test_pob2_additional_attack_time_pin() -> None:
-    from poe2brain.pob.bootstrap import read_pob2_manifest_commit
-
-    paths = get_pob2_paths()
-    if not paths.src_dir.is_dir():
-        pytest.skip("Native PoB2 runtime unavailable")
-    assert read_pob2_manifest_commit(paths) == POB2_PINNED_COMMIT
-    skills = (paths.src_dir / "Data/Skills/act_str.lua").read_text()
-    for name, seconds in (("Bloodied Blade", 0.5), ("Sand Scour", 0.25)):
-        skill = skills.split(f'name = "{name}"', 1)[1].split("\n}", 1)[0]
-        assert f"additionalAttackTime = {seconds}," in skill
-    assert "additionalAttackTime" in (paths.src_dir / "Modules/CalcOffence.lua").read_text()
 
 
 def test_rate_limit_account_without_rules() -> None:

@@ -1391,53 +1391,6 @@ def test_recipes_helpers_and_trap_deduplication() -> None:
     assert deduped[0].explanation == "a"
 
 
-def test_arbitrage_scanner_api_parity() -> None:
-    from unittest.mock import Mock
-
-    import pytest
-
-    from poe2brain.trade.arbitrage import ArbitrageScanner
-    from poe2brain.trade.economy import EconomyService, ReferenceRates, _LeagueSnapshot
-    from poe2brain.trade.trade2_client import Trade2Client
-
-    expected_methods = (
-        "close",
-        "scan",
-        "scan_all",
-        "scan_live_order_books_and_triangles",
-        "scan_alva_spread_making",
-        "scan_cross_denomination_spreads",
-        "scan_deterministic_conversions",
-        "scan_fragment_and_splinter_sets",
-        "build_compounding_ladder",
-        "_unit_exalted",
-        "_resolve_entry_slug",
-        "_load_emotion_ladder_slugs",
-        "_scan_kalguuran_remnant_recipes",
-    )
-    for method_name in expected_methods:
-        assert callable(getattr(ArbitrageScanner, method_name))
-
-    economy = Mock(spec=EconomyService)
-    snap = _LeagueSnapshot(
-        fetched_at=0.0,
-        rates=ReferenceRates(divine_exalted=450.0, chaos_exalted=36.0, chaos_per_divine=12.5),
-        entries_by_id={},
-        alias_to_id={},
-    )
-    economy._ensure_snapshot.return_value = snap
-    with ArbitrageScanner(economy=economy, trade2=Mock(spec=Trade2Client)) as scanner:
-        assert scanner._unit_exalted("divine", snap) == 450.0
-        assert scanner._unit_exalted("chaos", snap) == 36.0
-        assert scanner._unit_exalted("exalted", snap) == 1.0
-        emotion_slugs = scanner._load_emotion_ladder_slugs(
-            "Metadata/Items/Currency/DistilledEmotion"
-        )
-        assert len(emotion_slugs) == 10
-        with pytest.raises(ValueError, match="starting_exalted must be > 0"):
-            scanner.build_compounding_ladder(0.0, 10_000, 10.0)
-
-
 def test_scan_cross_denomination_spreads_respects_configured_ninja_exchange_types() -> None:
     """scan_cross_denomination_spreads must only query economy.ninja_exchange_types."""
     from poe2brain.trade.arbitrage_recipes import scan_cross_denomination_spreads

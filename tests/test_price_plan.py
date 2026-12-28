@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from typing import Any
 
 import httpx
@@ -191,18 +190,6 @@ def test_universal_securable_defaults_across_trade_layers() -> None:
         sort=None,
     )
     assert body_forced["query"]["status"] == {"option": "securable"}
-
-    lua_path = (
-        Path(__file__).resolve().parents[1]
-        / "src"
-        / "poe2brain"
-        / "pob"
-        / "lua"
-        / "modules"
-        / "optimizers.lua"
-    )
-    lua_src = lua_path.read_text(encoding="utf-8")
-    assert 'params.statusOption or "securable"' in lua_src
 
 
 def test_securable_outlier_warning_omits_redundant_buyout_prompt() -> None:

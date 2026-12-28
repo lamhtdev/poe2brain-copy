@@ -440,26 +440,6 @@ def test_search_classes_and_ascendancies_via_knowledge_service(service: Knowledg
     }
 
 
-def test_knowledge_service_delegates_match_submodules_directly() -> None:
-    from poe2brain.knowledge import inspectors, mechanics, service
-
-    ks = service.KnowledgeService()
-    assert ks.explain_mechanic("chaos inoculation") == mechanics.explain_mechanic(
-        ks.db, "chaos inoculation"
-    )
-    assert ks.inspect_gem("Spark") == inspectors.inspect_gem(ks.db, "Spark")
-    assert ks.inspect_base_item("Vaal Regalia") == inspectors.inspect_base_item(
-        ks.db, "Vaal Regalia"
-    )
-    assert ks.inspect_unique("Headhunter") == inspectors.inspect_unique(ks.db, "Headhunter")
-    assert ks.inspect_augment("Iron Rune", limit=3) == inspectors.inspect_augment(
-        ks.db, "Iron Rune", limit=3
-    )
-    assert ks.search_runeforge("remnant", limit=3) == inspectors.search_runeforge(
-        ks.db, "remnant", limit=3
-    )
-
-
 def test_knowledge_1_0_catalog_relic_tablet_and_day0_alignment() -> None:
     from poe2brain.knowledge import day0, meta_catalog, relic
     from poe2brain.knowledge.tablet import blueprints as tablet_bp

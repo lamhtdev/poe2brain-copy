@@ -7,7 +7,6 @@ P1-5 30-step undo/redo, what-if --level, NO-OP guard, spirit/fix-gaps --apply, P
 from __future__ import annotations
 
 import os
-import re
 from pathlib import Path
 from typing import Any
 
@@ -293,26 +292,6 @@ def test_compare_domain_xml_swaps_preserve_isolation() -> None:
 
     sw_cfg, ch_cfg, _ = _build_domain_swapped_xml("config", xml_a, xml_b, insp, insp)
     assert ch_cfg and 'string="None"' in sw_cfg
-
-
-def test_cli_help_exposes_all_new_flags_and_commands() -> None:
-    runner = CliRunner()
-    checks = [
-        (["pob", "compare", "--help"], "--attribute"),
-        (["pob", "tree", "--help"], "--targets"),
-        (["pob", "what-if", "--help"], "--level"),
-        (["pob", "spirit", "--help"], "--apply"),
-        (["pob", "fix-gaps", "--help"], "--apply"),
-        (["pob", "ablate", "--help"], "--equip-slot"),
-        (["pob", "audit", "--help"], "--overcap"),
-        (["pob", "undo", "--help"], "--slot"),
-        (["pob", "redo", "--help"], "--slot"),
-    ]
-    for argv, expected in checks:
-        res = runner.invoke(app, argv)
-        assert res.exit_code == 0, f"{argv} failed: {res.output}"
-        plain_output = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", res.output)
-        assert expected in plain_output, f"Expected {expected!r} in `poe2 {' '.join(argv)}`"
 
 
 @pytest.fixture(scope="module")

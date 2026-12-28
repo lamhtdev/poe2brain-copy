@@ -774,7 +774,7 @@ def what_if(
                 )
                 if isinstance(val_res, Mapping) and isinstance(val_res.get("unknown"), list):
                     unknown_cfg_keys = [str(k) for k in val_res["unknown"]]
-            except Exception:
+            except (OSError, RuntimeError, ValueError):
                 unknown_cfg_keys = []
 
             if unknown_cfg_keys:
@@ -1398,7 +1398,7 @@ def _export_dewatered_snapshot(
     """Dewater `slot_name` via fast in-Lua CoW (or scratch fallback)."""
     try:
         fast = service.bridge.call("dewater_export_snapshot", {"slot": slot_name})
-    except Exception:
+    except (OSError, RuntimeError, ValueError):
         fast = None
     if (
         isinstance(fast, Mapping)
@@ -1435,7 +1435,7 @@ def _export_dewatered_snapshot(
             applied_via_bridge = isinstance(res, Mapping) and (
                 "sustainableStats" in res or "rawStats" in res or "ok" in res
             )
-        except Exception:
+        except (OSError, RuntimeError, ValueError):
             applied_via_bridge = False
         if not applied_via_bridge:
             service.audit_build(dw_slot, apply_dewater=True)
@@ -1467,7 +1467,7 @@ def attribute_compare_slots(
                     "dewater_export_pair",
                     {"slotA": slot_a, "slotB": slot_b, "evalConfigSwap": True},
                 )
-            except Exception:
+            except (OSError, RuntimeError, ValueError):
                 pair_raw = None
             if (
                 isinstance(pair_raw, Mapping)
@@ -1591,7 +1591,7 @@ def attribute_compare_slots(
                 "eval_xml_snapshots_batch",
                 {"restoreSlot": slot_a, "snapshots": changed_snapshots},
             )
-        except Exception:
+        except (OSError, RuntimeError, ValueError):
             raw_batch = None
         if (
             isinstance(raw_batch, Mapping)
@@ -1708,7 +1708,7 @@ def attribute_compare_slots(
                         {"slot": tmp, "xml": swapped_xml, "name": tmp},
                     )
                     after_st = service.get_stats(slot=tmp)
-                except Exception as exc:
+                except (OSError, RuntimeError, ValueError) as exc:
                     _append_failed(domain_key, domain_label, str(exc))
                     continue
                 _append_changed(domain_key, domain_label, after_st, summary_txt)

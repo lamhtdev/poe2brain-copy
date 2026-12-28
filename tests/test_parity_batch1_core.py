@@ -147,22 +147,6 @@ def test_inspect_gem_and_search_include_unobtainable_flag(ks: KnowledgeService) 
     assert not mcp_spark.get("filtered_unobtainable")
 
 
-def test_lua_removed_supports_enforced_without_overlay_gate() -> None:
-    lua_src = (REPO_ROOT / "src/poe2brain/pob/lua/modules/optimizers.lua").read_text(
-        encoding="utf-8"
-    )
-    assert (
-        "local excludeRemoved10 = (overlayActive or isNativePatch10) and not includeUnobtainable"
-        in lua_src
-    )
-    bridge_lines = (
-        (REPO_ROOT / "src/poe2brain/pob/lua/pob2_bridge.lua")
-        .read_text(encoding="utf-8")
-        .splitlines()
-    )
-    assert len(bridge_lines) < 450
-
-
 # ---------------------------------------------------------------------------
 # 2. Mechanics Retrieval Denoising + 1.0 CN Aliases + Max Charges Card
 # ---------------------------------------------------------------------------

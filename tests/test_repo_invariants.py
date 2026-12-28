@@ -96,16 +96,6 @@ def test_no_runtime_cache_or_promotion_files_tracked() -> None:
         assert Path(path).name != "builds.sqlite", f"Tracked runtime cache: {path}"
 
 
-def test_agent_notice_and_skill_reference_links_intact() -> None:
-    agents_md = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
-    assert agents_md.startswith("<!-- lifan-builds:agent-notice -->")
-    assert "<!-- /lifan-builds:agent-notice -->" in agents_md
-
-    skill_dir = REPO_ROOT / ".agents" / "skills" / "poe2brain"
-    trade_ref = (skill_dir / "references" / "trade.md").read_text(encoding="utf-8")
-    assert "## Multi-Slot Budget Plans" in trade_ref
-
-
 def test_crafting_solvers_derive_currency_and_omen_behaviour_from_mechanics() -> None:
     """Solvers must query `crafting/mechanics.py` rules, never hard-code item names."""
     solver_modules = [

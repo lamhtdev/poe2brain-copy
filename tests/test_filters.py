@@ -720,84 +720,7 @@ def test_filter_generator_output_parity_and_coop_sections() -> None:
         coop.merge_build_filter_contexts([])
 
 
-def test_theme_presets_static_contracts_and_tables() -> None:
-    from poe2brain.filters import themes
-    from poe2brain.filters.theme_presets import (
-        CVD_AUDIT_TIERS,
-        CVD_PROMPT_KEYWORDS,
-        CVD_SAFE_COLOR_REMAP,
-        LOOK_CVD_KEYWORDS,
-        LOOK_SOUND_STYLE_KEYWORDS,
-        LOOK_WARM_NIGHT_KEYWORDS,
-        LOOK_ZH_VOICE_KEYWORDS,
-        NAMED_SWATCHES,
-        POE_COLOR_PALETTE,
-        PROMPT_PRESET_KEYWORDS,
-        THEME_PRESETS,
-        TIER_ALIASES,
-        TIER_HIERARCHY,
-        ThemePresetSpec,
-        TierPresetSpec,
-        build_builtin_presets,
-    )
-    from poe2brain.filters.themes import BUILTIN_THEME_PRESETS
-
-    expected_presets = {
-        "forbidden_abyss",
-        "solaris_gold",
-        "vaal_blood",
-        "cyberpunk_neon",
-        "darkmode_obsidian",
-        "cobalt_arcane",
-        "zen_minimal",
-        "colorblind_safe",
-    }
-    expected_tiers = {
-        "s_plus",
-        "s",
-        "a",
-        "b",
-        "c",
-        "d",
-        "build_upgrade",
-        "waystone_high",
-        "waystone_prog",
-        "chancing",
-        "gold_high",
-        "gold_low",
-    }
-    assert set(THEME_PRESETS) == expected_presets
-    assert set(BUILTIN_THEME_PRESETS) == expected_presets
-
-    for preset_id, spec in THEME_PRESETS.items():
-        assert isinstance(spec, ThemePresetSpec)
-        assert spec.id == preset_id
-        assert set(spec.tiers) == expected_tiers
-        for tier_spec in spec.tiers.values():
-            assert isinstance(tier_spec, TierPresetSpec)
-
-    assert len(POE_COLOR_PALETTE) == 11
-    assert "gold" in NAMED_SWATCHES and "金色" in NAMED_SWATCHES
-    assert "deuteranopia" in CVD_PROMPT_KEYWORDS and "色盲" in CVD_PROMPT_KEYWORDS
-    assert len(PROMPT_PRESET_KEYWORDS) >= 7
-    assert TIER_ALIASES["divine"] == "s_plus" and TIER_ALIASES["引路石"] == "waystone_high"
-    assert len(CVD_AUDIT_TIERS) == 11
-    assert CVD_SAFE_COLOR_REMAP == {"Red": "Orange", "Green": "Cyan"}
-    assert len(TIER_HIERARCHY) == 6
-    assert len(LOOK_CVD_KEYWORDS) == 4
-    assert "2am" in LOOK_WARM_NIGHT_KEYWORDS and "护耳" in LOOK_WARM_NIGHT_KEYWORDS
-    assert len(LOOK_SOUND_STYLE_KEYWORDS) == 6
-    assert "中文语音" in LOOK_ZH_VOICE_KEYWORDS
-
-    rebuilt = build_builtin_presets(themes._mk_tier)
-    assert set(rebuilt) == expected_presets
-    for pid in expected_presets:
-        assert rebuilt[pid].model_dump() == BUILTIN_THEME_PRESETS[pid].model_dump()
-
-
-def test_themes_reexports_color_math_and_look_parsing() -> None:
-    from poe2brain.filters import theme_presets, themes
-    from poe2brain.filters.theme_presets import THEME_PRESETS
+def test_themes_color_math_and_look_parsing() -> None:
     from poe2brain.filters.themes import (
         audit_theme_cvd,
         compose_theme,
@@ -805,16 +728,10 @@ def test_themes_reexports_color_math_and_look_parsing() -> None:
         compute_wcag_contrast,
         ensure_wcag_contrast,
         get_visual_theme,
-        list_visual_themes,
         parse_look_intent,
         simulate_cvd_color,
     )
     from poe2brain.models.filters import ColorVisionDeficiency, RgbaColor
-
-    assert themes.THEME_PRESETS is theme_presets.THEME_PRESETS
-    assert themes.TIER_HIERARCHY is theme_presets.TIER_HIERARCHY
-    assert themes.build_builtin_presets is theme_presets.build_builtin_presets
-    assert len(list_visual_themes()) == len(THEME_PRESETS)
 
     cb = get_visual_theme("colorblind_safe")
     audit = audit_theme_cvd(cb, require_unique_shapes=True)

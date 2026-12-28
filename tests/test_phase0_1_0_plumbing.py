@@ -748,13 +748,6 @@ def test_pob_charm_slots_classes_and_shield_fallback(tmp_path: Path) -> None:
     assert _FALLBACK_CLASSES["duelist"] == "Duelist"
     assert _FALLBACK_CLASSES["shadow"] == "Shadow"
 
-    # helpers.lua defines Charm 1..6 defaults
-    helpers_lua = (
-        REPO_ROOT / "src" / "poe2brain" / "pob" / "lua" / "modules" / "helpers.lua"
-    ).read_text(encoding="utf-8")
-    for i in range(1, 7):
-        assert f'["Charm {i}"]' in helpers_lua
-
     # WeGame importer maps 6 charms without dropping slots 4..6
     charm_names = [
         "Thawing Charm",

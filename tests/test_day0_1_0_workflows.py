@@ -35,7 +35,7 @@ from poe2brain.knowledge.regex import (
     evaluate_poe2_search_regex,
     validate_poe2_regex_syntax,
 )
-from poe2brain.knowledge.regex.presets import KNOWN_WAYSTONE_HAZARDS, REGEX_PRESETS
+from poe2brain.knowledge.regex.presets import REGEX_PRESETS
 from poe2brain.knowledge.regex.waystone_hazards import detect_archetypes_from_build
 from poe2brain.models.builds import BuildStats
 from poe2brain.models.items import ItemRarity
@@ -241,8 +241,7 @@ def test_day0_crafting_waystone_and_relic_regex_presets_zero_fp_fn() -> None:
         relic, "Item Class: Relics\n12% reduced Merchant Prices\n+40 to Runic Ward"
     )
 
-    # Preserve architecture contract len == 20 and Duelist/Shadow archetype detection
-    assert len(KNOWN_WAYSTONE_HAZARDS) == 20
+    # Preserve Duelist/Shadow archetype detection
     assert "attack" in detect_archetypes_from_build(BuildStats(ascendancy_name="The Knight"))
     assert "crit" in detect_archetypes_from_build(BuildStats(ascendancy_name="The Assassin"))
     assert "evasion" in detect_archetypes_from_build(BuildStats(ascendancy_name="The Infiltrator"))

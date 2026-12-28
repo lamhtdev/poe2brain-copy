@@ -1929,12 +1929,12 @@ def audit_heatmap_traps(
                             focused_skill_group = g_idx
                             measure_selected_skill = True
                             scope_note = f"measured on {skill_name} (group #{g_idx})"
-                        except Exception as focus_exc:
+                        except (OSError, RuntimeError, ValueError) as focus_exc:
                             # Always re-establish unfocused baseline before aggregate fallback.
                             try:
                                 eff_service.load_build(xml_str, slot=scratch_slot)
                                 focused_skill_group = None
-                            except Exception as restore_exc:
+                            except (OSError, RuntimeError, ValueError) as restore_exc:
                                 raise RuntimeError(
                                     f"Focus failed ({focus_exc}) and baseline restore failed "
                                     f"({restore_exc})"
@@ -2045,7 +2045,7 @@ def audit_heatmap_traps(
             for node in passive_candidates:
                 try:
                     ev = passive_evaluator(node.node_id)
-                except Exception as exc:
+                except (OSError, RuntimeError, ValueError) as exc:
                     notes.append(f"Skipped passive {node.name} ({node.node_id}): {exc}")
                     continue
                 dps_d = ev.get("dps_delta")
@@ -2082,7 +2082,7 @@ def audit_heatmap_traps(
                     else:
                         assert support_evaluator is not None
                         ev = support_evaluator(skill_name, sup.name)
-                except Exception as exc:
+                except (OSError, RuntimeError, ValueError) as exc:
                     notes.append(f"Skipped support {sup.name} on {skill_name}: {exc}")
                     continue
                 dps_d = ev.get("dps_delta")
@@ -2122,8 +2122,12 @@ def audit_heatmap_traps(
                             "switch_slot",
                             {"slot": prior_active_slot, "createIfMissing": False},
                         )
-                except Exception:
-                    pass
+                except (OSError, RuntimeError, ValueError) as switch_exc:
+                    _logger.debug(
+                        "Could not restore prior PoB2 slot %s after trap audit: %s",
+                        prior_active_slot,
+                        switch_exc,
+                    )
                 should_delete = True
                 try:
                     post_info = eff_service.list_slots()
@@ -2137,12 +2141,12 @@ def audit_heatmap_traps(
                             if isinstance(e, Mapping) and e.get("slot")
                         }
                         should_delete = scratch_slot in present
-                except Exception:
+                except (OSError, RuntimeError, ValueError):
                     should_delete = True
                 if should_delete:
                     try:
                         eff_service.delete_slot(scratch_slot)
-                    except Exception as del_exc:
+                    except (OSError, RuntimeError, ValueError) as del_exc:
                         if not _is_slot_absent_error(del_exc):
                             _logger.warning(
                                 "Failed to clean up trap audit scratch slot %s: %s",

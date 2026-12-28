@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import sqlite3
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from functools import lru_cache
@@ -432,7 +433,7 @@ def _load_sqlite_anoint_recipes() -> tuple[dict[int, list[str]], dict[str, list[
             rows = db.query_all(
                 "SELECT node_id, name, emotion_1, emotion_2, emotion_3 FROM anoints"
             )
-    except Exception:
+    except (sqlite3.Error, OSError):
         return by_id, by_name
     for r in rows:
         recipe = [str(r[k]).strip() for k in ("emotion_1", "emotion_2", "emotion_3") if r[k]]
@@ -704,7 +705,7 @@ def _rank_anoints_fast(
                     else ((delta_val / base_val * 100.0) if base_val > 0 else 0.0)
                 )
                 eval_pairs.append((skey, delta_val, pct_val))
-    except Exception:
+    except (OSError, RuntimeError, ValueError):
         used_fast_rpc = False
 
     if not used_fast_rpc:
@@ -1773,7 +1774,7 @@ def _plan_rune_sockets(
 
                 service._economy_service = EconomyService(client=service.http_client)
                 econ = service._economy_service
-            except Exception:
+            except (ImportError, OSError, RuntimeError, ValueError):
                 econ = None
 
         def _quote_ex(aug_name: str) -> float | None:
@@ -1781,11 +1782,13 @@ def _plan_rune_sockets(
                 return price_cache[aug_name]
             val: float | None = None
             if econ is not None:
+                import httpx
+
                 try:
                     q = econ.get_price(aug_name, league=league)
                     if q is not None and q.exalted > 0:
                         val = round(float(q.exalted), 2)
-                except Exception:
+                except (httpx.HTTPError, OSError, RuntimeError, ValueError):
                     val = None
             price_cache[aug_name] = val
             return val
@@ -2157,7 +2160,7 @@ def _plan_rune_sockets(
                         )
                     for rank_idx, cand in enumerate(slot_candidates, start=1):
                         cand.rank = rank_idx
-                except Exception as exc:
+                except (OSError, RuntimeError, ValueError) as exc:
                     notes.append(f"Single-slot rune ranking skipped: {exc}")
 
     new_runes_by_slot: dict[str, list[str]] = {}
@@ -2342,7 +2345,7 @@ def optimize_rune_sockets(
                 "lightning": round(after.lightning_resist, 1),
                 "chaos": round(after.chaos_resist, 1),
             }
-        except Exception as exc:
+        except (OSError, RuntimeError, ValueError) as exc:
             report.notes.append(f"PoB2 delta verification skipped: {exc}")
 
     report.pob_verified_dps_delta = round(dps_delta, 2)

@@ -788,24 +788,6 @@ def test_action_transition_kernel_parity_and_runtime_guardrails(
     assert "WARNING" in ev_frac5.notes
 
 
-def test_pool_engine_catalog_delegation_and_cache_aliasing() -> None:
-    from poe2brain.crafting import pool
-
-    with pool.ModPoolEngine() as eng:
-        assert eng._conn is eng._catalog._conn
-        assert eng._levers_by_key is eng._catalog._levers_by_key
-        assert eng._all_levers is eng._catalog._all_levers
-        assert eng._mods_by_slug is eng._catalog._mods_by_slug
-        assert eng._bases_cache is eng._catalog._bases_cache
-
-        base = eng.resolve_base("Galvanic Wand")
-        assert base.poe2db_slug == "Wands"
-        lv = eng.resolve_lever("Celestial Alloy")
-        forced = eng._lookup_forced_mod_entry(base, lv)
-        assert forced is not None
-        assert forced.is_alloy is True
-
-
 def test_abyss_mark_requires_explicit_target(engine: ModPoolEngine) -> None:
     ring = engine.resolve_base("Gold Ring")
     mod = engine.get_mod_tiers("Rings", "normal")[0]

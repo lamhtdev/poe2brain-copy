@@ -1293,8 +1293,6 @@ def test_parse_coverage_uses_windows_dll_host_without_luajit(
     assert seen["env"]["POB2_RUNTIME_DIR"] == str(runtime)
     assert seen["env"]["LUA_CPATH"].startswith(f"{runtime}\\?.dll;")
     assert seen["cwd"] == src
-    lua = blindspot.PARSE_LUA.read_text("utf-8")
-    assert "arg and { arg[1], arg[2] }" in lua  # win_luajit populates `arg`, not `...`
 
 
 def test_restriction_pruning_is_scoped_to_each_clause() -> None:

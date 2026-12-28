@@ -207,6 +207,9 @@ class FakePob2Bridge:
                 "unparsedModifiers": [],
             }
 
+        if method == "set_config":
+            return {"ok": True, "slot": slot}
+
         raise AssertionError(f"Unexpected bridge method call: {method}({p})")
 
 

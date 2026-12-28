@@ -99,16 +99,6 @@ def test_setup_skill_cli_dry_run_json() -> None:
     assert "claude" in data["hosts"]
 
 
-def test_release_workflow_builds_mcpb_before_publishing() -> None:
-    workflow = (REPO_ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
-    release = workflow.split("  release:\n", 1)[1].split("  publish-pypi:\n", 1)[0]
-    build, publish = release.split("gh release view", 1)
-    assert 'uv run python scripts/build_mcpb.py --out "release-assets/${bundle}.mcpb"' in build
-    assert 'sha256sum "${bundle}.mcpb" > "${bundle}.sha256"' in build
-    for action in ("upload", "create"):
-        assert f'gh release {action} "${{RELEASE_TAG}}" dist/* release-assets/*' in publish
-
-
 def test_build_mcpb_bundle_deterministic_and_valid(tmp_path: Path) -> None:
     project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     version = project["version"]

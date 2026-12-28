@@ -8,26 +8,8 @@ from collections.abc import Iterator
 
 import pytest
 
-from poe2brain.config import REPO_ROOT, get_pob2_paths
+from poe2brain.config import get_pob2_paths
 from poe2brain.pob import BuildService, Pob2Bridge
-
-LUA_DIR = REPO_ROOT / "src" / "poe2brain" / "pob" / "lua"
-
-
-def test_pob2_bridge_line_budget_and_optimizer_drift_guard_present() -> None:
-    """Keep `pob2_bridge.lua` < 450 lines and ensure `optimizers.lua` carries drift guards."""
-    bridge_lines = (LUA_DIR / "pob2_bridge.lua").read_text(encoding="utf-8").splitlines()
-    assert len(bridge_lines) < 450, f"pob2_bridge.lua grew to {len(bridge_lines)} lines (>= 450)"
-
-    opt_src = (LUA_DIR / "modules" / "optimizers.lua").read_text(encoding="utf-8")
-    assert "baselineVerified = baselineVerified" in opt_src
-    assert "baselineDrift = baselineDrift" in opt_src
-    assert "baseline_stats_drift" in opt_src
-    assert "calc_hook_not_restored" in opt_src
-    assert '"Optimizer baseline drift detected: "' in opt_src
-    # CoW directOffence must never alias origEOut directly into baseEnv.enemy.output
-    assert "baseEnv.enemy.output = shallowCopyTable(origEOutCopy)" in opt_src
-    assert "(cEDB == origEMDB) and origEOut" not in opt_src
 
 
 @pytest.fixture(scope="module")

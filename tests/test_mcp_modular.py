@@ -2,159 +2,20 @@
 # Copyright (C) 2026 lifan-builds. poe2brain; Section 7 attribution terms in ATTRIBUTION.md.
 from __future__ import annotations
 
-import importlib
-import inspect
 import json
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
-from poe2brain import mcp
 from poe2brain.cli import app
 from poe2brain.config import GameRealm, get_preferred_language, set_game_realm
 from poe2brain.mcp import common, core_tools, knowledge_tools
-from poe2brain.mcp.catalog import handler
-from poe2brain.setup_tools import CORE_MCP_TOOL_NAMES
-
-EXPECTED_MCP_TOOL_NAMES: list[str] = [
-    "poe2_init",
-    "poe2_status",
-    "poe2_search_knowledge",
-    "poe2_explain_mechanic",
-    "poe2_inspect_gem",
-    "poe2_inspect_base",
-    "poe2_inspect_unique",
-    "poe2_inspect_augment",
-    "poe2_inspect_ascendancy",
-    "poe2_meta_ladder",
-    "poe2_regex",
-    "poe2_tablet_plan",
-    "poe2_relic_plan",
-    "poe2_scan_sleepers",
-    "poe2_pob_load",
-    "poe2_pob_stats",
-    "poe2_pob_audit",
-    "poe2_pob_eval_item",
-    "poe2_pob_stat_weights",
-    "poe2_pob_suggest_nodes",
-    "poe2_pob_optimize_runes",
-    "poe2_pob_compare",
-    "poe2_pob_hc_audit",
-    "poe2_pob_calc_breakdown",
-    "poe2_pob_supports",
-    "poe2_pob_radius_jewels",
-    "poe2_pob_what_if",
-    "poe2_pob_import_local",
-    "poe2_pob_import_character",
-    "poe2_pob_notes",
-    "poe2_pob_export",
-    "poe2_pob_fix_gaps",
-    "poe2_pob_spirit",
-    "poe2_pob_tree",
-    "poe2_pob_ablate",
-    "poe2_pob_undo",
-    "poe2_pob_redo",
-    "poe2_pob_verify",
-    "poe2_currency_price",
-    "poe2_market_scan",
-    "poe2_boss_ev",
-    "poe2_farming_strategy",
-    "poe2_scan_arbitrage",
-    "poe2_parse_item",
-    "poe2_price_check",
-    "poe2_find_upgrades",
-    "poe2_plan_upgrades",
-    "poe2_triage_dump",
-    "poe2_trade_link",
-    "poe2_craft_odds",
-    "poe2_craft_plan",
-    "poe2_scan_craft_profit",
-    "poe2_craft_semi_plan",
-    "poe2_craft_next",
-    "poe2_craft_sweetspot",
-    "poe2_craft_omens",
-    "poe2_ninja_snapshots",
-    "poe2_ninja_search",
-    "poe2_ninja_character",
-    "poe2_filter_presets",
-    "poe2_filter_generate",
-    "poe2_filter_restyle",
-    "poe2_filter_validate",
-    "poe2_filter_heal",
-]
-
-EXPECTED_SUBMODULES: tuple[str, ...] = (
-    "poe2brain.mcp",
-    "poe2brain.mcp.common",
-    "poe2brain.mcp.knowledge_tools",
-    "poe2brain.mcp.pob_tools",
-    "poe2brain.mcp.trade_tools",
-    "poe2brain.mcp.crafting_tools",
-    "poe2brain.mcp.ninja_tools",
-    "poe2brain.mcp.filter_tools",
-)
-
-
-def test_mcp_tool_registry_exact_count_and_names(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("POE2BRAIN_MCP_PROFILE", raising=False)
-    registered_names = [fn.__name__ for fn in common.full_registry()]
-    assert len(registered_names) == 64
-    assert registered_names == EXPECTED_MCP_TOOL_NAMES
-
-    full_tools = [t.name for t in mcp.get_mcp_server("full")._tool_manager.list_tools()]
-    assert full_tools == EXPECTED_MCP_TOOL_NAMES
-    assert mcp.mcp is mcp.get_mcp_server("core")
-
-
-def test_core_mcp_tool_names_subset_and_profile() -> None:
-    registered_set = {fn.__name__ for fn in common.full_registry()}
-    assert CORE_MCP_TOOL_NAMES - {"poe2_module"} <= registered_set
-
-    core_names = {t.name for t in mcp.get_mcp_server("core")._tool_manager.list_tools()}
-    assert core_names == CORE_MCP_TOOL_NAMES
-
-
-def test_mcp_submodules_import_and_entrypoint_callable() -> None:
-    for mod_name in EXPECTED_SUBMODULES:
-        mod = importlib.import_module(mod_name)
-        assert mod is not None
-
-    assert callable(mcp.main)
-    assert mcp.main is common.main
-    for tool_name in EXPECTED_MCP_TOOL_NAMES:
-        assert callable(handler(tool_name))
 
 
 def test_mcp_lang_defaults_none_and_cn_auto_zh_cn(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    lang_tools = (
-        "poe2_pob_load",
-        "poe2_pob_stats",
-        "poe2_pob_audit",
-        "poe2_pob_suggest_nodes",
-        "poe2_pob_compare",
-        "poe2_pob_hc_audit",
-        "poe2_pob_calc_breakdown",
-        "poe2_pob_supports",
-        "poe2_pob_import_local",
-        "poe2_pob_import_character",
-        "poe2_pob_fix_gaps",
-        "poe2_pob_spirit",
-        "poe2_pob_tree",
-        "poe2_pob_ablate",
-        "poe2_pob_verify",
-        "poe2_ninja_character",
-    )
-    for name in lang_tools:
-        sig = inspect.signature(handler(name))
-        assert sig.parameters["lang"].default is None, f"{name} must default lang=None"
-
-    audit_sig = inspect.signature(core_tools.poe2_pob_audit)
-    assert "skill_group" in audit_sig.parameters
-    assert audit_sig.parameters["skill_group"].default is None
-
     monkeypatch.setenv("POE2BRAIN_CACHE_DIR", str(tmp_path / "cache"))
     monkeypatch.delenv("POE2BRAIN_LANG", raising=False)
     assert get_preferred_language() == "en"

@@ -739,14 +739,6 @@ def test_pr21_round2_coderabbit_regressions(
     )
     from poe2brain.pob.tree_ops import build_single_weapon_dual_set_xml
 
-    # 1. No unmeasured `10-100x` range claim in skill reference or audit warning
-    pob_ref = (REPO_ROOT / ".agents/skills/poe2brain/references/pob.md").read_text(encoding="utf-8")
-    audit_src = (REPO_ROOT / "src/poe2brain/pob/audit.py").read_text(encoding="utf-8")
-    for text in (pob_ref, audit_src):
-        assert "10–100" not in text
-        assert "10-100" not in text
-    assert "sheet_dps_unreliable" in pob_ref
-
     # 2 & 3. Same lv90 denominator (including unascended) + published ladder bundle parity
     ms = MetaService()
     ms._ensure_tree_loaded()

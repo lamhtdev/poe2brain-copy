@@ -596,6 +596,11 @@ class Pob2Bridge:
                 f"Headless PoB2 runtime is not ready at {paths.root_dir}. "
                 "Run 'poe2 bootstrap pob2' first."
             )
+        import tarfile
+        import zipfile
+
+        import httpx
+
         try:
             from poe2brain.pob.bootstrap import bootstrap_pob2_runtime
 
@@ -603,7 +608,15 @@ class Pob2Bridge:
                 pob2_dir=self._explicit_pob2_dir,
                 timeout=self.bootstrap_timeout,
             )
-        except Exception as exc:
+        except (
+            httpx.HTTPError,
+            OSError,
+            RuntimeError,
+            ValueError,
+            subprocess.SubprocessError,
+            tarfile.TarError,
+            zipfile.BadZipFile,
+        ) as exc:
             raise Pob2BridgeError(f"Failed to bootstrap headless PoB2 runtime: {exc}") from exc
 
     def _start_idle_watchdog_locked(self, proc: subprocess.Popen[str]) -> None:
@@ -752,7 +765,7 @@ class Pob2Bridge:
                         saved_snap,
                         timeout=self.request_timeout,
                     )
-                except Exception:
+                except (OSError, RuntimeError, ValueError):
                     self._hibernated_snapshot = saved_snap
                     self._kill_locked(preserve_snapshot=True)
                     raise
@@ -772,7 +785,7 @@ class Pob2Bridge:
         if proc.poll() is None:
             try:
                 snap = self._send_and_recv_locked("snapshot_all_slots", {}, timeout=5.0)
-            except Exception:
+            except (OSError, RuntimeError, ValueError):
                 snap = None
             if (
                 isinstance(snap, Mapping)
@@ -1154,7 +1167,7 @@ class Pob2Bridge:
             loaded = dict(
                 self.call("load_build_xml", {"slot": slot, "xml": prev_xml, "name": slot})
             )
-        except Exception:
+        except (OSError, RuntimeError, ValueError):
             self._local_history.pop_redo(slot, prev_xml)
             raise
         loaded.update(
@@ -1188,7 +1201,7 @@ class Pob2Bridge:
             loaded = dict(
                 self.call("load_build_xml", {"slot": slot, "xml": next_xml, "name": slot})
             )
-        except Exception:
+        except (OSError, RuntimeError, ValueError):
             self._local_history.pop_undo(slot, next_xml)
             raise
         loaded.update(

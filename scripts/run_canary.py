@@ -49,6 +49,9 @@ _PERMANENT_LEAGUE_NAMES: frozenset[str] = frozenset(
 )
 
 
+_CANARY_FETCH_ERRORS = (httpx.HTTPError, OSError, RuntimeError, ValueError)
+
+
 def _is_permanent_league(league_name: str) -> bool:
     return " ".join(league_name.strip().lower().split()) in _PERMANENT_LEAGUE_NAMES
 
@@ -99,7 +102,7 @@ def run_canary_checks(
                     detail=f"{len(leagues_data)} leagues (active: {first_id!r})",
                 )
             )
-        except Exception as exc:
+        except _CANARY_FETCH_ERRORS as exc:
             results.append(
                 CanaryCheckResult(
                     name="poe.ninja /economy/leagues",
@@ -138,7 +141,7 @@ def run_canary_checks(
                     detail=f"{len(lines)} lines, ex/primary={rates.get('exalted')}",
                 )
             )
-        except Exception as exc:
+        except _CANARY_FETCH_ERRORS as exc:
             results.append(
                 CanaryCheckResult(
                     name="poe.ninja exchange overview (Currency)",
@@ -178,7 +181,7 @@ def run_canary_checks(
                     detail=detail,
                 )
             )
-        except Exception as exc:
+        except _CANARY_FETCH_ERRORS as exc:
             results.append(
                 CanaryCheckResult(
                     name=stash_check,
@@ -208,7 +211,7 @@ def run_canary_checks(
                     detail=f"{len(refs)} reference currencies",
                 )
             )
-        except Exception as exc:
+        except _CANARY_FETCH_ERRORS as exc:
             status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
             detail = f"{type(exc).__name__}: {exc}"
             if status == 400:
@@ -244,7 +247,7 @@ def run_canary_checks(
                     detail=f"{len(resp.text):,} chars",
                 )
             )
-        except Exception as exc:
+        except _CANARY_FETCH_ERRORS as exc:
             results.append(
                 CanaryCheckResult(
                     name="NeverSink upstream filter (Semi-Strict)",
@@ -274,7 +277,7 @@ def run_canary_checks(
                         detail=f"latest_version={ver}, patch={vdata.get('latest_poe2_patch')}",
                     )
                 )
-            except Exception as exc:
+            except _CANARY_FETCH_ERRORS as exc:
                 results.append(
                     CanaryCheckResult(
                         name=label,
@@ -303,7 +306,7 @@ def run_canary_checks(
                     detail=f"HTTP {gc_resp.status_code}",
                 )
             )
-        except Exception as exc:
+        except _CANARY_FETCH_ERRORS as exc:
             results.append(
                 CanaryCheckResult(
                     name=f"GitCode CN Releases API ({CN_REPO_URL})",
@@ -329,7 +332,7 @@ def run_canary_checks(
                         detail="manifest JSON ok" if is_json else f"HTTP {m_resp.status_code}",
                     )
                 )
-            except Exception as exc:
+            except _CANARY_FETCH_ERRORS as exc:
                 results.append(
                     CanaryCheckResult(
                         name=f"CN GitHub proxy ({mirror_prefix})",
@@ -353,7 +356,7 @@ def run_canary_checks(
                     detail="catalog links ok" if db_ok else f"HTTP {db_resp.status_code}",
                 )
             )
-        except Exception as exc:
+        except _CANARY_FETCH_ERRORS as exc:
             results.append(
                 CanaryCheckResult(
                     name="PoE2DB CN catalog (poe2db.tw/cn)",

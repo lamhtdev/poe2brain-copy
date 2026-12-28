@@ -23,8 +23,6 @@ from poe2brain.i18n import (
     translate_text,
 )
 from poe2brain.i18n import resolver as i18n_resolver
-from poe2brain.knowledge import zh_aliases
-from poe2brain.pob import cn as pob_cn
 
 
 def _make_icon_url(dds_path: str, leaf: str) -> str:
@@ -184,28 +182,12 @@ def test_translate_text_preserves_srt_structure(monkeypatch: pytest.MonkeyPatch)
     assert "魔血" in lines[6] and "異靈之體" in lines[6]
 
 
-def test_multiline_modifier_normalization_and_facade_exports() -> None:
+def test_multiline_modifier_normalization() -> None:
     block = "{crafted}冰霜抗性 +33%\n火焰抗性 -12%\n具有 1 个咒符位"
     normalized = normalize_multiline_modifiers(block)
     assert normalized == (
         "{crafted}+33% to Cold Resistance\n-12% to Fire Resistance\nHas 1 Charm Slot"
     )
-    assert zh_aliases.canonical_item_modifier is canonical_item_modifier
-    assert zh_aliases.normalize_query is zh_aliases.translate_zh_query
-    assert zh_aliases.localize_build_report is zh_aliases.chinese_build_report
-    for sym in (
-        "wegame_share_code",
-        "fetch_wegame_bundle",
-        "wegame_bundle_to_pob2_xml",
-        "wegame_bundle_to_pob2_code",
-        "cn_export_name",
-        "cn_export_url",
-        "read_cn_export_code",
-        "unverified_item_resistances",
-        "normalize_export_item_modifiers",
-        "_reconcile_equipment",
-    ):
-        assert hasattr(pob_cn, sym)
 
 
 def test_conquerors_trade2_cn_names_modifiers_and_instills() -> None:

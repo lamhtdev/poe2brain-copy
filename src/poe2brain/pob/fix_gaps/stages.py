@@ -628,7 +628,7 @@ def fix_build_gaps(
                 target_chaos_resist=target_chaos_resist,
                 attr_buffer=attr_buffer,
             )
-        except Exception as exc:
+        except (OSError, RuntimeError, ValueError) as exc:
             notes.append(f"PoB2 rune swap verification skipped: {exc}")
     else:
         verified_equip_slots = set(modified_equip.keys())
@@ -767,7 +767,7 @@ def fix_build_gaps(
                     max_path_dist=points_left,
                     top_n=5,
                 )
-            except Exception as exc:
+            except (OSError, RuntimeError, ValueError) as exc:
                 notes.append(f"Passive tree search for '{query}' skipped: {exc}")
                 continue
 
@@ -825,7 +825,7 @@ def fix_build_gaps(
                 applied_mutations.append(
                     f"quest_rewards: set {len(quest_config_values)} quest reward config key(s)"
                 )
-            except Exception as exc:
+            except (OSError, RuntimeError, ValueError) as exc:
                 notes.append(f"Failed to apply quest rewards: {exc}")
 
         equip_to_apply: dict[str, str] = {
@@ -841,7 +841,7 @@ def fix_build_gaps(
                     {"slot": slot, "targetSlot": eq_slot, "itemText": item_text},
                 )
                 applied_mutations.append(f"equip_item: updated {eq_slot}")
-            except Exception as exc:
+            except (OSError, RuntimeError, ValueError) as exc:
                 notes.append(f"Failed to apply item update on {eq_slot}: {exc}")
 
         if passive_node_ids_to_add:
@@ -853,7 +853,7 @@ def fix_build_gaps(
                 applied_mutations.append(
                     f"mutate_tree: allocated {len(passive_node_ids_to_add)} passive node(s)"
                 )
-            except Exception as exc:
+            except (OSError, RuntimeError, ValueError) as exc:
                 notes.append(f"Failed to apply passive tree allocations: {exc}")
 
         if applied_mutations:
@@ -881,7 +881,7 @@ def fix_build_gaps(
                     target_chaos_resist=target_chaos_resist,
                     attr_buffer=attr_buffer,
                 )
-            except Exception as exc:
+            except (OSError, RuntimeError, ValueError) as exc:
                 notes.append(f"Post-apply PoB2 stat refresh skipped: {exc}")
 
     deficits_after = _build_deficits(rem_res, rem_attr)

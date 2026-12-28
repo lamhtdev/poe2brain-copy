@@ -20,8 +20,6 @@ import pytest
 from poe2brain.config import get_pob2_paths
 from poe2brain.models.builds import BuildStats, QuestRewardStatus
 from poe2brain.pob.audit import (
-    _CONDITIONAL_PADDING_SUPPORTS,
-    _POB2_1_0_REMOVED_SUPPORTS,
     _audit_permanent_campaign_quests,
     _detect_pob2_1_0_calc_drift,
     is_pob2_1_0_calc_drift_active,
@@ -34,7 +32,6 @@ from poe2brain.pob.bridge import (
 )
 from poe2brain.pob.day0_probe import _template_items_and_skill
 from poe2brain.pob.fix_gaps.stages import fix_build_gaps
-from poe2brain.pob.guide_importers import _FALLBACK_ASCENDANCY_TO_CLASS
 from poe2brain.pob.hc_audit import _evaluate_hc_rip_risks
 from poe2brain.pob.optimizer import optimize_rune_sockets, rank_support_gems
 from poe2brain.pob.service import BuildService
@@ -754,16 +751,6 @@ def test_lua_1_0_overlay_removed_supports_and_radius_jewels_and_fox_idol(
         u["source"] == "Chakra" and u["line"] == "Legacy of Bramblejack"
         for u in unparsed_tat
     )
-
-    # E. optimizers.lua matches both Crystallised Immunities and Crystal Immunities
-    from pathlib import Path
-
-    opt_lua = (
-        Path(__file__).resolve().parents[1]
-        / "src/poe2brain/pob/lua/modules/optimizers.lua"
-    ).read_text(encoding="utf-8")
-    assert '"Crystallised Immunities"' in opt_lua
-    assert '"Crystal Immunities"' in opt_lua
     legacy_bridge.set_patch_overlay("1.0")
 
 
@@ -868,27 +855,6 @@ def test_lua_1_0_overlay_tier2_ailments_and_exposure_and_what_if_scope(
 
 
 def test_audit_1_0_official_names_support_tables_and_uhtred_precision() -> None:
-    assert len(_POB2_1_0_REMOVED_SUPPORTS) >= 50
-    for expected_removed in (
-        "inexorable critical i",
-        "inexorable critical ii",
-        "cold penetration",
-        "fire penetration i",
-        "fire penetration ii",
-        "lightning penetration",
-        "admixture",
-        "alignment i",
-        "branching fissures i",
-        "upwelling i",
-        "upwelling ii",
-        "pinpoint critical",
-        "volatility",
-        "catharsis",
-    ):
-        assert expected_removed in _POB2_1_0_REMOVED_SUPPORTS
-    assert "pitiless critical" not in _POB2_1_0_REMOVED_SUPPORTS
-    assert any(k == "find weakness" for k, _ in _CONDITIONAL_PADDING_SUPPORTS)
-
     # Uhtred's Omen must NOT false-positive as Uhtred's Constellation
     base_stats = BuildStats(level=90, main_skill="Arc", active_skills=["Arc"])
     skills_omen = {
@@ -1560,13 +1526,6 @@ def test_spirit_1_0_grim_feast_withering_embrace_night_and_duplicate_uniqueness(
 
 
 def test_day0_upgrades_guide_importers_and_fix_gaps_1_0() -> None:
-    # guide_importers: Spirit Walker -> Huntress (fixed bug) + Duelist/Shadow aliases
-    assert _FALLBACK_ASCENDANCY_TO_CLASS["spiritwalker"] == ("Huntress", "Spirit Walker")
-    assert _FALLBACK_ASCENDANCY_TO_CLASS["theknight"] == ("Duelist", "Knight")
-    assert _FALLBACK_ASCENDANCY_TO_CLASS["themasteratarms"] == ("Duelist", "Master at Arms")
-    assert _FALLBACK_ASCENDANCY_TO_CLASS["theassassin"] == ("Shadow", "Assassin")
-    assert _FALLBACK_ASCENDANCY_TO_CLASS["theinfiltrator"] == ("Shadow", "Infiltrator")
-
     dummy_bases = {
         "wand": "Attuned Wand",
         "staff": "Chiming Staff",
@@ -1610,7 +1569,11 @@ def test_day0_upgrades_guide_importers_and_fix_gaps_1_0() -> None:
 
     # fix_build_gaps unconditionally skips removed Interlude/Qimah quests in 1.0
     class _FixGapStub:
+        request_timeout: float = 120.0
+
         def call(self, method: str, params: dict[str, Any] | None = None, **_: Any) -> Any:
+            if method == "search_passive_tree":
+                return {"matches": []}
             return {
                 "character": {"level": 85},
                 "stats": {

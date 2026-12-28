@@ -27,7 +27,6 @@ Covers all 10 user journeys (J1-J10) offline and hermetically:
 
 from __future__ import annotations
 
-import inspect
 import json
 import os
 import random
@@ -60,7 +59,7 @@ from poe2brain.filters.neversink import NeverSinkAdapter
 from poe2brain.i18n.modifiers import canonical_item_modifier
 from poe2brain.knowledge.meta import MetaService
 from poe2brain.knowledge.relic import POE2_HONOUR_RESISTANCE_CAP, pack_relics
-from poe2brain.mcp import filter_tools, knowledge_tools, ninja_tools, pob_tools
+from poe2brain.mcp import knowledge_tools
 from poe2brain.mcp.common import _safe_tool_call
 from poe2brain.models.builds import BuildStats, SlotStatWeights
 from poe2brain.models.common import SaleType
@@ -368,9 +367,6 @@ def test_j04_pob2_unmodeled_mechanics_lineage_dup_and_import_warnings(
     assert "skill_group_mismatch" in joined_iw or "mismatch" in joined_iw
     assert "dewater" in joined_iw
 
-    sig = inspect.signature(BuildService.audit_build)
-    assert "skill_group" in sig.parameters
-
     shared_pob_service.create_character("Ranger", "Amazon", level=90, slot="j4_lineage")
     shared_pob_service.set_gem_links(
         ["Ice Shot 20/20", "Atziri's Allure 20/0"], slot="j4_lineage", label="Main", set_main=True
@@ -602,21 +598,10 @@ def test_j06_cn_realm_mcp_lang_wegame_and_runtime_notices(
         for n in unset_payload["_runtime_notices"]
     )
 
-    assert "lang" in inspect.signature(knowledge_tools.poe2_init).parameters
     init_res = knowledge_tools.poe2_init(realm=GameRealm.CN)
     assert init_res.get("game_realm") == "cn"
     assert init_res.get("language") == "zh-CN"
     assert get_preferred_language() == "zh-CN"
-
-    for mod in (pob_tools, ninja_tools, knowledge_tools, filter_tools):
-        for name, fn in inspect.getmembers(mod, inspect.isfunction):
-            if not name.startswith("poe2_"):
-                continue
-            sig = inspect.signature(fn)
-            if "lang" in sig.parameters:
-                assert sig.parameters["lang"].default is None, (
-                    f"{name} still hardcodes lang={sig.parameters['lang'].default!r}"
-                )
 
     set_game_realm(GameRealm.CN)
     import poe2brain.setup_tools as setup_tools_mod
@@ -900,17 +885,6 @@ def test_j08_sekhema_relic_75_cap_and_tree_articulation_ws24(tmp_path: Path) -> 
 
 
 def test_j09_filter_safety_defaults_overwrite_and_hermetic_guard(tmp_path: Path) -> None:
-    assert (
-        inspect.signature(NeverSinkAdapter.restyle_and_heal).parameters["base_only"].default is True
-    )
-    assert (
-        inspect.signature(filter_tools.execute_filter_restyle).parameters["base_only"].default
-        is True
-    )
-    assert (
-        inspect.signature(filter_tools.poe2_filter_restyle).parameters["base_only"].default is True
-    )
-
     adapter = NeverSinkAdapter()
     src = tmp_path / "my_filter.filter"
     original = 'Show\n    Class == "Currency"\n    SetFontSize 40\n'

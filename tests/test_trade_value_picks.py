@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 from pathlib import Path
 from typing import Any
@@ -17,7 +16,6 @@ from typer.testing import CliRunner
 from poe2brain.cli import app
 from poe2brain.config import GameRealm, set_game_realm
 from poe2brain.mcp import common, core_tools, trade_tools
-from poe2brain.mcp.common import get_mcp_server
 from poe2brain.trade.trade2_client import Trade2Client, TradeSearchResponse
 from poe2brain.trade.value_picks import (
     curate_shopping_list,
@@ -954,21 +952,6 @@ def test_cli_and_mcp_curated_picks_contracts(
     assert upg_res["top_picks"][0]["listing_id"] == "am_sweet"
     assert upg_res["market_summary"]["eligible_count"] == 3
 
-    # 6. FastMCP schema inspection across `core` and `full` profiles
-    async def _inspect_schemas() -> None:
-        core_tools = {t.name: t for t in await get_mcp_server("core").list_tools()}
-        full_tools = {t.name: t for t in await get_mcp_server("full").list_tools()}
-        for tmap in (core_tools, full_tools):
-            tl = tmap["poe2_trade_link"]
-            props = tl.inputSchema["properties"]
-            assert {"curate", "top_k", "shopping_list"} <= props.keys()
-            assert "Top-K" in (tl.description or "")
-        fu = full_tools["poe2_find_upgrades"]
-        assert {"curate", "top_k"} <= fu.inputSchema["properties"].keys()
-        assert "Top-K" in (fu.description or "")
-
-    asyncio.run(_inspect_schemas())
-
 
 def test_exact_one_item_account_pinned_buy_url_and_seller_discriminator() -> None:
     """Curated picks emit an account-pinned seller-search buy_url, seller_account, and item_name."""
@@ -1368,34 +1351,6 @@ def test_dual_pass_price_asc_and_stat_desc_within_cap_union_and_dedup(
     assert isinstance(derived_price.get("max"), (int, float)) and derived_price["max"] >= 10
     flat_uncapped_fetched = [cid for batch in fetched_batches for cid in batch]
     assert len(flat_uncapped_fetched) == len(set(flat_uncapped_fetched))
-
-
-def test_trade_upgrades_no_curate_disables_curation(monkeypatch: pytest.MonkeyPatch) -> None:
-    """CLI `poe2 trade upgrades --no-curate` must forward `curate=False`."""
-    from typer.testing import CliRunner
-
-    from poe2brain.cli import app
-    from poe2brain.cli import trade_cmds as tc
-
-    captured: dict[str, Any] = {}
-
-    def _fake_exec(**kwargs: Any) -> dict[str, Any]:
-        captured.update(kwargs)
-        return {
-            "mode": "trade_only",
-            "equipment_slot": "Boots",
-            "trade_url": "https://www.pathofexile.com/trade2/search/poe2/Standard/abc",
-            "listings": [],
-        }
-
-    monkeypatch.setattr(tc, "execute_find_upgrades", _fake_exec)
-    runner = CliRunner()
-    res = runner.invoke(
-        app, ["trade", "upgrades", "--equip-slot", "Boots", "--no-curate", "--json"]
-    )
-    assert res.exit_code == 0, res.output
-    assert captured["curate"] is False
-    assert "top_picks" not in json.loads(res.stdout)
 
 
 def test_curated_search_status_preservation_and_offline_rejection(

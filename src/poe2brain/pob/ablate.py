@@ -234,7 +234,7 @@ def _extract_stat_float(mapping: Mapping[str, Any], *keys: str) -> float:
 def _restore_scratch(service: BuildService, source_slot: str, scratch_slot: str) -> None:
     try:
         service.undo(scratch_slot)
-    except Exception:
+    except (OSError, RuntimeError, ValueError):
         service.clone_slot(source_slot, scratch_slot, activate=False)
 
 
@@ -532,7 +532,7 @@ def _ablate_gems(
 
     try:
         base_xml = service.export_build(slot, fmt="xml")
-    except Exception as exc:
+    except (OSError, RuntimeError, ValueError) as exc:
         for gem in selected:
             gname = str(gem.get("name") or gem.get("nameSpec") or "Unknown Support")
             skipped.append(f"gem:{group_index}:{gem.get('index', '?')}:{gname} ({exc})")
@@ -564,10 +564,10 @@ def _ablate_gems(
                         "load_build_xml",
                         {"slot": tmp, "xml": toggled_xml, "skillGroup": group_index},
                     )
-                except Exception:
+                except (OSError, RuntimeError, ValueError):
                     service.bridge.call("load_build_xml", {"slot": tmp, "xml": toggled_xml})
                 after = service.get_stats(slot=tmp)
-            except Exception as exc:
+            except (OSError, RuntimeError, ValueError) as exc:
                 skipped.append(f"{target_id} ({exc})")
                 continue
 
@@ -721,7 +721,7 @@ def _ablate_items(
                 target_id = f"item:{eq_slot}"
                 try:
                     after = service.unequip_item(eq_slot, slot=tmp)
-                except Exception as exc:
+                except (OSError, RuntimeError, ValueError) as exc:
                     skipped.append(f"{target_id} ({exc})")
                     continue
                 finally:
@@ -850,7 +850,7 @@ def _ablate_nodes(
                 diff = service.diff_passive_nodes(
                     remove_node_ids=remove_ids, slot=slot, include_dependents=not use_tree_graph
                 )
-            except Exception as exc:
+            except (OSError, RuntimeError, ValueError) as exc:
                 skipped.append(f"{target_id}:{name} ({exc})")
                 continue
             if not use_tree_graph:
@@ -1039,7 +1039,7 @@ def _ablate_configs(
                         after = service.set_config(values={key: False}, slot=tmp)
                     else:
                         after = service.set_config(values={key: 0}, reset_keys=[key], slot=tmp)
-                except Exception as exc:
+                except (OSError, RuntimeError, ValueError) as exc:
                     skipped.append(f"{target_id} ({exc})")
                     continue
                 finally:
@@ -1216,7 +1216,7 @@ def _ablate_affixes(
             for (idx, _group, _clean, _var), diff_obj in zip(selected, diffs, strict=True):
                 diffs_by_idx[idx] = diff_obj
             used_batch = True
-    except Exception:
+    except (OSError, RuntimeError, ValueError):
         used_batch = False
 
     if used_batch:
@@ -1278,7 +1278,7 @@ def _ablate_affixes(
                 target_id = f"affix:{canonical_slot}:{idx}"
                 try:
                     after = service.equip_item(variant_text, target_slot=canonical_slot, slot=tmp)
-                except Exception as exc:
+                except (OSError, RuntimeError, ValueError) as exc:
                     skipped.append(f"{target_id}:{clean_line} ({exc})")
                     continue
                 finally:
@@ -1446,7 +1446,7 @@ def _evaluate_pairwise_ablations(
                             )
                         )
                     used_batch = True
-            except Exception:
+            except (OSError, RuntimeError, ValueError):
                 used_batch = False
 
             if not used_batch:
@@ -1464,7 +1464,7 @@ def _evaluate_pairwise_ablations(
                                 },
                             )
                             after = service.get_stats(slot=tmp)
-                        except Exception as exc:
+                        except (OSError, RuntimeError, ValueError) as exc:
                             notes_out.append(
                                 f"Skipped pair ({e1.target_id}, {e2.target_id}): {exc}"
                             )
@@ -1516,7 +1516,7 @@ def _evaluate_pairwise_ablations(
     if needs_gems:
         try:
             base_xml = service.export_build(slot, fmt="xml")
-        except Exception as exc:
+        except (OSError, RuntimeError, ValueError) as exc:
             notes_out.append(f"Could not export XML for pairwise gem ablation: {exc}")
             base_xml = None
         skills_block = inspected.get("skills") or {}
@@ -1566,7 +1566,7 @@ def _evaluate_pairwise_ablations(
                         slot=slot,
                         include_dependents=True,
                     )
-            except Exception as exc:
+            except (OSError, RuntimeError, ValueError) as exc:
                 notes_out.append(f"Skipped pair ({e1.target_id}, {e2.target_id}): {exc}")
                 continue
             after_map = diff.get("after") or {}
@@ -1696,7 +1696,7 @@ def _evaluate_pairwise_ablations(
                             if target_group_idx is not None:
                                 load_params["skillGroup"] = target_group_idx
                             service.bridge.call("load_build_xml", load_params)
-                        except Exception:
+                        except (OSError, RuntimeError, ValueError):
                             service.bridge.call("load_build_xml", {"slot": tmp, "xml": xml_cur})
                     elif pair_pos > 0:
                         service.clone_slot(slot, tmp, activate=False)
@@ -1743,7 +1743,7 @@ def _evaluate_pairwise_ablations(
                         )
 
                     after = service.get_stats(slot=tmp)
-                except Exception as exc:
+                except (OSError, RuntimeError, ValueError) as exc:
                     notes_out.append(f"Skipped pair ({e1.target_id}, {e2.target_id}): {exc}")
                     continue
 
