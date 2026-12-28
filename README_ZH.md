@@ -29,6 +29,10 @@
 
 > **灵感致谢** · 感谢 [流放降临-某雷](https://space.bilibili.com/2132384) 和 [Path-of-Agents/pob4agents](https://github.com/Path-of-Agents/pob4agents) 带来的启发。该项目支持流放 1，也已推出面向流放 2 的 `p4a2`。`poe2brain` 是独立开发的流放 2 引擎。
 
+## 和 `pob4agents` 的关系
+
+我们会尽量复用 `Path-of-Agents/pob4agents` 的通用 PoB2 计算、游戏数据同步和兼容性工作，减少重复维护。只有当上游确实缺少、而 `poe2brain` 已经验证过的能力时，才提一个范围清晰的上游改动。`poe2brain` 仍然可以独立使用，保留 Trade2 价格与套利、中文物品解析、做装 EV/P90、poe.ninja 构筑发现、实时物价过滤器以及现有 CLI/MCP/网页入口。私有自动化和数据编译工具不会放进这个公开仓库。
+
 ---
 
 ## 为什么做 `poe2brain`？（告别 AI 拿流放 1 规则胡说八道）
@@ -342,7 +346,7 @@ poe2 trade upgrades --equip-slot Boots --stat 'fire resistance >= 30' --include-
 
 三种优化均在已载入存档的临时副本上预览，保留原存档。`max_evals`（`--max-evals`）包含基线、候选方案和复核次数。天赋点数预算按退点和加点之和计算，始终检查属性需求。
 
-- PoB2 固定在 v0.26.0（`01b8050f86`），Windows 更新时会核对桌面版实际安装的版本。已同步 1.0.0c 的 159 条更新和前三次热修。如果带了 Melting Maelstrom，构筑体检会提醒你这瓶药造成的混沌自伤无法格挡。本地补丁避免重复计算六个护符槽的效果，并更新了 Umbral Well 的 1.0 效果。
+- PoB2 运行时以仓库中的当前固定提交和同步后的 PoE2 补丁为准。请用 `poe2 version --json` 或 `poe2 doctor --json` 查看实际版本，避免 README 写死一个会过期的 PoB2 版本。如果带了 Melting Maelstrom，构筑体检会提醒你这瓶药造成的混沌自伤无法格挡。本地补丁避免重复计算六个护符槽的效果，并更新了 Umbral Well 的 1.0 效果。
 - 1.0.0.5 的 158 张机制卡片涵盖全部基石天赋、Warband 选项和征服者的阵营、城堡与兵种，校验结果为 0 冲突。导入天赋树链接时会保留 `Lessons in War` 的 Warband 选择。
 - 用 `poe2_pob_export(fmt="learning_html")` 或 `poe2 pob export --format learning_html --out guide.html` 导出单文件交互式 BD 学习指南，离线查看技能、装备、防御和练级路线。
 - 用 `poe2_pob_audit(full=True)` 或 `poe2 pob audit --full --json` 查看 `defense_layers` 的三层防御分析，包括规避（Avoidance）、减伤（Mitigation）和恢复（Recovery）。
