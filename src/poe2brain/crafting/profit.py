@@ -106,7 +106,16 @@ def format_craft_profit_slim(report: CraftProfitScanReport) -> dict[str, Any]:
     slim_evals: list[dict[str, Any]] = []
     for ev in report.evaluations:
         exit_q = ev.exit_market_quote
-        if exit_q.source == "live_trade2_securable" and exit_q.total_active_listings >= 5:
+        base_q = getattr(ev, "base_market_quote", None)
+        base_poisoned = bool(
+            base_q is not None
+            and base_q.selected_price_ex is not None
+            and base_q.selected_price_ex >= 1e11
+        )
+        base_warnings = list(getattr(base_q, "fixer_warnings", None) or []) if base_poisoned else []
+        if base_poisoned:
+            confidence = "base_unverifiable"
+        elif exit_q.source == "live_trade2_securable" and exit_q.total_active_listings >= 5:
             confidence = "high_live_securable"
         elif exit_q.source == "live_trade2_securable":
             confidence = "low_liquidity_live"
@@ -132,6 +141,7 @@ def format_craft_profit_slim(report: CraftProfitScanReport) -> dict[str, Any]:
                 "competition_level": ev.competition_level,
                 "margin_tier": ev.margin_tier,
                 "confidence": confidence,
+                "warnings": base_warnings,
                 "steps_count": len(ev.execution_steps),
             }
         )

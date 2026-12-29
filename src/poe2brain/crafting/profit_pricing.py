@@ -411,31 +411,71 @@ def resolve_market_quote(
                 network_hit,
             )
 
+        if is_exit:
+            return (
+                MarketQuoteSummary(
+                    source="live_trade2_securable",
+                    selected_price_ex=round(spec.fallback_price_ex, 2),
+                    total_active_listings=0,
+                    securable_count_fetched=0,
+                    trade_url=raw_res.get("trade_url"),
+                    fixer_warnings=[
+                        "0 active Instant Buyout (securable) listings matched on live trade2; "
+                        "using conservative fallback benchmark and applying illiquidity penalty."
+                    ],
+                ),
+                network_hit,
+            )
+        # Base item with 0 live securable listings: fallback benchmark prices are
+        # fabricated (stale bundled data). Poison the quote so the recipe can never
+        # rank as profitable instead of inventing a base price.
         return (
             MarketQuoteSummary(
-                source="live_trade2_securable",
-                selected_price_ex=round(spec.fallback_price_ex, 2),
+                source="reference_benchmark",
+                selected_price_ex=1e12,
+                securable_min_ex=1e12,
+                securable_p10_ex=1e12,
+                securable_median_ex=1e12,
+                overall_min_ex=1e12,
                 total_active_listings=0,
                 securable_count_fetched=0,
                 trade_url=raw_res.get("trade_url"),
                 fixer_warnings=[
-                    "0 active Instant Buyout (securable) listings matched on live trade2; "
-                    "using conservative fallback benchmark and applying illiquidity penalty."
+                    "BASE UNVERIFIED: 0 live securable listings for the base item; "
+                    "fallback benchmark disabled -> recipe excluded from profitable rankings."
                 ],
             ),
             network_hit,
         )
 
+    if is_exit:
+        return (
+            MarketQuoteSummary(
+                source="reference_benchmark",
+                selected_price_ex=round(spec.fallback_price_ex, 2),
+                securable_min_ex=round(spec.fallback_price_ex, 2),
+                securable_p10_ex=round(spec.fallback_price_ex, 2),
+                securable_median_ex=round(spec.fallback_price_ex, 2),
+                overall_min_ex=round(spec.fallback_price_ex, 2),
+                total_active_listings=spec.fallback_liquidity_count,
+                securable_count_fetched=0,
+            ),
+            False,
+        )
     return (
         MarketQuoteSummary(
             source="reference_benchmark",
-            selected_price_ex=round(spec.fallback_price_ex, 2),
-            securable_min_ex=round(spec.fallback_price_ex, 2),
-            securable_p10_ex=round(spec.fallback_price_ex, 2),
-            securable_median_ex=round(spec.fallback_price_ex, 2),
-            overall_min_ex=round(spec.fallback_price_ex, 2),
-            total_active_listings=spec.fallback_liquidity_count,
+            selected_price_ex=1e12,
+            securable_min_ex=1e12,
+            securable_p10_ex=1e12,
+            securable_median_ex=1e12,
+            overall_min_ex=1e12,
+            total_active_listings=0,
             securable_count_fetched=0,
+            fixer_warnings=[
+                "BASE UNVERIFIED: no live Trade2 lookup performed for the base item; "
+                "fallback benchmark disabled -> recipe excluded from profitable rankings."
+            ],
         ),
         False,
     )
