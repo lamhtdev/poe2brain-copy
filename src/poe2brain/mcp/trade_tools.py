@@ -1089,6 +1089,7 @@ def execute_trade_link(
     securable: bool | None = None,
     online: bool | None = None,
     from_build: str | None = None,
+    build_slot: str | None = None,
     league: str = DEFAULT_LEAGUE,
     status: str = "securable",
     sort: str | dict[str, str] | None = None,
@@ -1223,6 +1224,25 @@ def execute_trade_link(
         resolve_trade_status,
         search_trade_stats,
     )
+
+    if build_slot and from_build is None:
+        # Character-fit default: reuse the build already loaded in `build_slot`
+        # (its tracked source) so requirement caps (level, Str/Dex/Int) and
+        # marginal stat weights follow the character without re-pasting a source.
+        import json
+
+        from poe2brain.config import get_pob_slot_snapshot_path
+
+        tracked = get_pob_slot_snapshot_path(build_slot).with_suffix(".source.json")
+        if tracked.is_file():
+            try:
+                resolved_source = json.loads(tracked.read_text(encoding="utf-8")).get(
+                    "source_path"
+                )
+                if resolved_source:
+                    from_build = resolved_source
+            except (OSError, ValueError, KeyError):
+                pass
 
     if adaptive and (curate or include_semi_finished or shopping_list):
         raise ValueError("Use adaptive with a single weighted link")
