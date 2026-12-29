@@ -41,7 +41,6 @@ folders (Windows build machine); adjust for your setup.
 ```bash
 # one-time: fetch CoE data for the current patch
 python fetch_data_json.py
-python fetch_loc.py
 # cross-check a mod (edit the base/class/target inside coe_pipeline.py)
 python coe_pipeline.py
 python coe_recompute.py
